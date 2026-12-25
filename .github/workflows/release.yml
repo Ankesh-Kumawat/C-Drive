@@ -6,47 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v0.0.3)"
+        description: "Release tag (e.g. v0.0.4)"
         required: true
-        default: "v0.0.3"
+        default: "v0.0.4"
 
 permissions:
   contents: write
 
 jobs:
-  meta:
-    name: Resolve Version
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.meta.outputs.tag }}
-      version: ${{ steps.meta.outputs.version }}
-    steps:
-      - id: meta
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
-          else
-            TAG="${{ github.ref_name }}"
-          fi
-          VER="${TAG#v}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
-
-  check:
-    name: Cargo Check
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: "1.100.0"
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo check --locked -p arke-remote -p arke-app
-
-  build-binary:
-    name: Build Portable Binary
-    needs: meta
+  release:
+    name: Build & Publish C Drive
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,87 +26,51 @@ jobs:
         with:
           shared-key: release-x64
 
+      - name: Resolve version
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+
       - name: Build release binary
         shell: pwsh
         env:
-          ARKE_VERSION: ${{ needs.meta.outputs.version }}
+          ARKE_VERSION: ${{ steps.meta.outputs.version }}
           ARKE_CHANNEL: stable
           ARKE_RELEASES_REPO: Ankesh-Kumawat/C-Drive
         run: cargo build --release --locked -p arke-app
 
-      - name: Package portable assets
+      - name: Install Inno Setup
+        uses: ./.github/actions/install-inno-setup
+
+      - name: Package binary, portable zip, and installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $ver = "${{ needs.meta.outputs.version }}"
+          $ver = "${{ steps.meta.outputs.version }}"
           Copy-Item "target\release\CDrive.exe" "dist\CDrive.exe"
           Copy-Item "target\release\CDrive.exe" "dist\CDrive-$ver.exe"
+          & $env:ISCC "/DAppVersion=$ver" "/DSourceExe=..\dist\CDrive.exe" "/O..\dist" "installer\CDrive.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          Copy-Item "dist\CDrive-$ver-setup.exe" "dist\CDrive-setup.exe"
           $zipStage = "dist\portable"
           New-Item -ItemType Directory -Force -Path $zipStage | Out-Null
           Copy-Item "dist\CDrive.exe" "$zipStage\CDrive.exe"
           Copy-Item "LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md" $zipStage
           Compress-Archive -Path "$zipStage\*" -DestinationPath "dist\CDrive-$ver-windows-x64.zip" -Force
           Remove-Item -Recurse -Force $zipStage
-          Get-FileHash "dist\CDrive-$ver.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  CDrive-$ver.exe" } | Out-File -Encoding ascii "dist\CDrive-$ver.exe.sha256"
-          Get-FileHash "dist\CDrive.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  CDrive.exe" } | Out-File -Encoding ascii "dist\CDrive.exe.sha256"
-          Get-FileHash "dist\CDrive-$ver-windows-x64.zip" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  CDrive-$ver-windows-x64.zip" } | Out-File -Encoding ascii "dist\CDrive-$ver-windows-x64.zip.sha256"
+          foreach ($f in @("CDrive.exe", "CDrive-$ver.exe", "CDrive-$ver-setup.exe", "CDrive-$ver-windows-x64.zip")) {
+            Get-FileHash "dist\$f" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $f" } | Out-File -Encoding ascii "dist\$f.sha256"
+          }
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: portable-dist
-          path: dist/
-          retention-days: 7
-
-  build-installer:
-    name: Build Windows Installer
-    needs: [meta, build-binary]
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: portable-dist
-          path: dist
-      - name: Install Inno Setup
-        uses: ./.github/actions/install-inno-setup
-      - name: Build setup.exe
-        shell: pwsh
-        run: |
-          $ver = "${{ needs.meta.outputs.version }}"
-          New-Item -ItemType Directory -Force -Path dist-setup | Out-Null
-          & $env:ISCC "/DAppVersion=$ver" "/DSourceExe=..\dist\CDrive.exe" "/O..\dist-setup" "installer\CDrive.iss"
-          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
-          Copy-Item "dist-setup\CDrive-$ver-setup.exe" "dist-setup\CDrive-setup.exe"
-          Get-FileHash "dist-setup\CDrive-$ver-setup.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  CDrive-$ver-setup.exe" } | Out-File -Encoding ascii "dist-setup\CDrive-$ver-setup.exe.sha256"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: installer-dist
-          path: dist-setup/
-          retention-days: 7
-
-  publish:
-    name: Publish GitHub Release
-    needs: [meta, check, build-binary, build-installer]
-    if: ${{ !cancelled() && (needs.build-binary.result == 'success' || needs.build-installer.result == 'success') }}
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        if: needs.build-binary.result == 'success'
-        with:
-          name: portable-dist
-          path: release-assets
-      - uses: actions/download-artifact@v4
-        if: needs.build-installer.result == 'success'
-        with:
-          name: installer-dist
-          path: release-assets
-      - name: Publish Release
+      - name: Publish GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = "${{ needs.meta.outputs.tag }}"
-          $files = Get-ChildItem "release-assets" -File | Select-Object -ExpandProperty FullName
-          if (-not $files) { throw "No release assets found" }
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $files = Get-ChildItem "dist" -File | Select-Object -ExpandProperty FullName
           gh release create $tag @files --title "C Drive $tag" --generate-notes
