@@ -265,6 +265,7 @@ pub(crate) enum Source {
     /// A favorite dragged from the sidebar. Never a file drag.
     Favorite,
     /// A tab, `folder` when it shows a folder (not Home, Settings or the Recycle Bin).
+    #[allow(dead_code)]
     Tab { folder: bool },
 }
 
@@ -373,6 +374,7 @@ pub(crate) enum Target {
     Split,
     /// Where folders are added to the favorites and nothing else: a gap between favorites, the
     /// Favorites heading, the "Add to favorites" slot.
+    #[allow(dead_code)]
     FavoritesGap,
     /// A Back button.
     Back,
@@ -406,6 +408,7 @@ pub(crate) enum Role {
     /// A sidebar tree row (This PC, drives, network places); `children` when it has subfolders.
     Tree { children: bool },
     /// A favorite: a tile or a pinned row.
+    #[allow(dead_code)]
     Favorite,
     /// A zip among the favorites, on its row or on the rail: drops go into it as on its icon in a
     /// list. It doesn't open under a drag, since a click may hand it to a program.

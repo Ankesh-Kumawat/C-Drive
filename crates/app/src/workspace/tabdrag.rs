@@ -20,6 +20,8 @@
 //! there (saved right away), and the others slide over from their old slots. Dropped, the tile
 //! glides from under the pointer into its slot.
 
+#![allow(dead_code)]
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 

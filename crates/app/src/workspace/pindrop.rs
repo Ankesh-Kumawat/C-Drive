@@ -19,6 +19,8 @@
 //! - Where a tab would go in is reported on each mouse move ([`report`]) and holds for a few
 //!   pixels, across the gaps between tiles and rows ([`current`]).
 
+#![allow(dead_code)]
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

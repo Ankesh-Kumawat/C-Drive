@@ -5,6 +5,8 @@
 //! A favorite being dragged: its copy under the pointer, where it is let go, and letting it
 //! go outside the sidebar, which takes it off the favorites with Undo on a toast.
 
+#![allow(dead_code)]
+
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;

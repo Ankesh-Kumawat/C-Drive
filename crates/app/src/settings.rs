@@ -1979,6 +1979,7 @@ impl Settings {
     /// Puts dragged `items` (each with whether it is a folder) in at `slot`, in their order
     /// ([`Self::insert_pin`]). A file has no tile (#348): at the tiles it goes to the end of the
     /// list, as from its menu ([`Self::pin_file`]).
+    #[allow(dead_code)]
     pub(crate) fn insert_pins(
         &mut self,
         items: &[(PathBuf, bool)],

@@ -101,8 +101,10 @@ pub(super) enum SidebarAction {
     /// Makes a group with the favorite in it, its title at once a box to name it in.
     NewGroup(PathBuf),
     /// Names a group in place.
+    #[allow(dead_code)]
     RenameGroup(String),
     /// Takes a group apart: its favorites stay, in none.
+    #[allow(dead_code)]
     DeleteGroup(String),
     /// "Show all as list" in the Favorites heading's menu, checked while every favorite is a row
     /// of the list (`true`): picked, they all go to the list, or back to the tiles (#924).
@@ -314,6 +316,7 @@ fn row(label: std::borrow::Cow<'_, str>, action: SidebarAction) -> SidebarRow {
 
 /// How a dragged tile looks in its slot, for its copy under the pointer.
 #[derive(Clone, Copy)]
+#[allow(dead_code)]
 struct TileLook {
     size: gpui::Size<Pixels>,
     large: bool,
@@ -323,6 +326,7 @@ struct TileLook {
 
 /// A pinned folder being dragged, from the tiles or the list.
 #[derive(Clone)]
+#[allow(dead_code)]
 pub(crate) struct DraggedPin {
     pub(super) path: PathBuf,
     label: SharedString,
@@ -597,10 +601,12 @@ pub(crate) struct Sidebar {
     pub(super) tiles_item: std::cell::Cell<usize>,
     /// Height of the tile grid drawn last frame, with the "Move to the tiles" slot
     /// (`Workspace::keep_rows_under_tiles_still`).
+    #[allow(dead_code)]
     pub(super) grid_height: std::cell::Cell<Option<f32>>,
     /// A section heading was just clicked: its chevron turns and, expanding, its rows drop in.
     pub(super) section_cue: (Option<crate::settings::SidebarSection>, crate::motion::Cue),
     /// A group's title was just clicked (its name): the same for its favorites.
+    #[allow(dead_code)]
     pub(super) group_cue: (Option<String>, crate::motion::Cue),
     /// The Shelf row was just clicked: the same for its items.
     pub(super) shelf_cue: crate::motion::Cue,

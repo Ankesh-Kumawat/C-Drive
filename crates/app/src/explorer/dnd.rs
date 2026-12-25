@@ -1445,6 +1445,7 @@ impl FileDrag {
 
     /// Whether the favorites can add what is dragged, as the drop policy says for a place that
     /// only adds to them.
+    #[allow(dead_code)]
     pub(crate) fn adds_favorites(&self) -> bool {
         let decision = policy::decide(&DropInput {
             source: self.source,
@@ -1529,6 +1530,7 @@ pub(crate) enum Edges {
     /// Left and right (a tile).
     LeftRight,
     /// Top and bottom (a row).
+    #[allow(dead_code)]
     TopBottom,
 }
 
@@ -1547,6 +1549,7 @@ pub(crate) enum Added {
     /// The paths, each with whether it is a folder (when known).
     Shelf(Vec<(PathBuf, bool)>),
     /// The paths, each with whether it is a folder, and where the insertion mark shows.
+    #[allow(dead_code)]
     Favorites {
         items: Vec<(PathBuf, bool)>,
         at: Insert,
@@ -1684,6 +1687,7 @@ impl DropPlace {
     }
 
     /// Its `edges` add the dragged folders to the favorites ([`Zone`]).
+    #[allow(dead_code)]
     pub(crate) fn edges(mut self, edges: Edges) -> Self {
         self.edges = Some(edges);
         self
@@ -1697,11 +1701,13 @@ impl DropPlace {
     }
 
     /// Its [`Self::key`].
+    #[allow(dead_code)]
     pub(crate) const fn name(&self) -> &SharedString {
         &self.key
     }
 
     /// It is item `ix` of its owner's list `list` (for the owner's insertion marks).
+    #[allow(dead_code)]
     pub(crate) fn item(mut self, list: u32, ix: usize) -> Self {
         self.item = Some((list, ix));
         self

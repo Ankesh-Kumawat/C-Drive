@@ -5,6 +5,8 @@
 //! The Favorites section: its heading, the tiles' grid and the list under it with the
 //! Recycle Bin, the places there that take dropped files, and renaming a favorite (#259).
 
+#![allow(dead_code)]
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

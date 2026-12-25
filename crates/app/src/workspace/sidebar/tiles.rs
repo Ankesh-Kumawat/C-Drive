@@ -5,6 +5,8 @@
 //! The favorite tiles' grid: how many tiles share a row, a tile and the shell it is dragged
 //! in, the "Add to favorites" slot, and keeping whole rows of tiles in view.
 
+#![allow(dead_code)]
+
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;

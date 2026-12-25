@@ -65,6 +65,7 @@ pub(super) enum TreeIcon {
     Place(Icon),
     /// The folder's own icon from its desktop.ini (#274), in its own colors: a favorite's row
     /// shows it as its tile does (#1162).
+    #[allow(dead_code)]
     Custom(Arc<gpui::RenderImage>),
 }
 
@@ -739,6 +740,7 @@ impl Sidebar {
     /// A favorite that is a file (#348), a row of the list: its icon and its name, with the room of
     /// a chevron left empty so it lines up with the folders, as nothing is under it. A click (or
     /// Enter) opens it with its program (`Workspace::open_favorite_file`); its menu is a file's.
+    #[allow(dead_code)]
     pub(super) fn render_favorite_file(
         &self,
         path: &Path,

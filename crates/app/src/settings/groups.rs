@@ -45,6 +45,7 @@ impl PinSlot {
     }
 
     /// The slot right after this one.
+    #[allow(dead_code)]
     pub(crate) const fn after(self) -> Self {
         match self {
             Self::Tile(at) => Self::Tile(at + 1),
@@ -128,6 +129,7 @@ impl Settings {
     }
 
     /// Whether the favorite at `path` is where moving it to `slot`, in the list, would put it.
+    #[allow(dead_code)]
     pub(crate) fn is_at(&self, path: &Path, slot: PinSlot) -> bool {
         match (self.listed_slot(path), slot) {
             (Some(PinSlot::List(is)), PinSlot::List(at)) => is == at.min(self.ungrouped() - 1),
@@ -312,6 +314,7 @@ impl Settings {
     }
 
     /// Folds the group called `name` to its title, or opens it.
+    #[allow(dead_code)]
     pub(crate) fn toggle_favorite_group(&mut self, name: &str) {
         if let Some(ix) = self.group_named(name) {
             let group = &mut self.favorite_groups[ix];

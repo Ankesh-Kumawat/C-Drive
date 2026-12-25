@@ -308,6 +308,7 @@ pub(crate) fn flash_pin(path: PathBuf) {
 }
 
 /// Animation serial if this row should flash.
+#[allow(dead_code)]
 pub(crate) fn pin_flash(path: &Path) -> Option<u32> {
     PIN_FLASH.with(|f| {
         f.borrow()

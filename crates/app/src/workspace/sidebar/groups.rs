@@ -11,6 +11,8 @@
 //! is in it (a row, the title) hears of the same move after it and says better where. A title
 //! drags its group among the others, live, as the favorites do (`pin_drag.rs`).
 
+#![allow(dead_code)]
+
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;

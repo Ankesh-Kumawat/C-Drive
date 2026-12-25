@@ -162,6 +162,7 @@ pub(super) struct NavRow {
 
 /// What Shift+Alt with the arrows moves in the favorites.
 #[derive(Clone)]
+#[allow(dead_code)]
 pub(super) enum Movable {
     /// A favorite: its folder, and its place among the tiles or in the list.
     Favorite(std::path::PathBuf, PinSlot),
@@ -309,6 +310,7 @@ impl SidebarKeys {
     /// Notes that the row `key`, drawn this frame, is the favorite `path` at `slot`: Shift+Alt
     /// with the arrows moves it (#836). For a row drawn by code that doesn't know its place
     /// among the favorites (the folder tree's).
+    #[allow(dead_code)]
     pub(super) fn set_pin(&self, key: &SharedString, path: &std::path::Path, slot: PinSlot) {
         if let Some((row, ..)) = self.rows.borrow_mut().get_mut(key) {
             row.pin = Some(Movable::Favorite(path.to_path_buf(), slot));
