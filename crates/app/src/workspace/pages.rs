@@ -606,13 +606,13 @@ impl Workspace {
             })
             .map(|(title, _)| title);
         if let Some(page) = page {
-            return format!("{page} - Arke");
+            return format!("{page} - Cloudinary Manager");
         }
         let explorer = view.read(cx);
         if explorer.display_path().is_some() || explorer.shows_shelf() {
-            format!("{} - Arke", explorer.tab_title())
+            format!("{} - Cloudinary Manager", explorer.tab_title())
         } else {
-            "Arke".into()
+            "Cloudinary Manager".into()
         }
     }
 

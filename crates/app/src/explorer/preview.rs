@@ -620,6 +620,9 @@ impl Explorer {
             PreviewEvent::CopyCloudinaryUrl { path, optimized } => {
                 self.copy_cloudinary_urls(&[(path.clone(), false)], *optimized);
             }
+            PreviewEvent::DownloadCloudinary { path } => {
+                self.download_cloudinary_files(&[(path.clone(), false)], window, cx);
+            }
             PreviewEvent::Properties { path, is_dir } => {
                 self.open_properties(vec![(path.clone(), *is_dir)], cx);
             }

@@ -1058,6 +1058,11 @@ impl Explorer {
                 None,
                 C::CopyOptimizedUrl,
             ));
+            entries.push(item(
+                lab("download_cloudinary", "Download to PC..."),
+                None,
+                C::DownloadCloudinary,
+            ));
         }
         entries.push(item(
             lab("copy_path", t!("menu.copy_path")),

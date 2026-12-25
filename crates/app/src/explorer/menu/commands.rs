@@ -218,6 +218,7 @@ impl Explorer {
             C::CopyPath => self.copy_paths(&targets, cx),
             C::CopyCloudinaryUrl => self.copy_cloudinary_urls(&targets, false),
             C::CopyOptimizedUrl => self.copy_cloudinary_urls(&targets, true),
+            C::DownloadCloudinary => self.download_cloudinary_files(&targets, window, cx),
             C::UploadFiles => self.upload_files_to_current(window, cx),
             C::CopyRelativePath => self.copy_relative_paths(&targets),
             C::CopyAddress => self.copy_address(&targets),
@@ -496,7 +497,37 @@ impl Explorer {
         });
     }
 
-    fn upload_files_to_current(&self, window: &Window, cx: &mut Context<Self>) {
+    pub(in crate::explorer) fn download_cloudinary_files(
+        &self,
+        targets: &[(PathBuf, bool)],
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let sources: Vec<PathBuf> = targets
+            .iter()
+            .filter(|(_, is_dir)| !is_dir)
+            .map(|(p, _)| p.clone())
+            .collect();
+        if sources.is_empty() {
+            return;
+        }
+        let request = crate::shell::PickRequest {
+            folders: true,
+            title: "Save downloaded file(s) to folder".to_owned(),
+            filter_name: "Folders".to_owned(),
+            patterns: "*".to_owned(),
+            folder: None,
+        };
+        crate::pick_file::pick_file(&self.services.shell, request, window, cx, move |this, dest_dir, cx| {
+            this.run_transfer(sources, dest_dir, false, cx);
+        });
+    }
+
+    pub(in crate::explorer) fn upload_files_to_current(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(dest) = self.current_path().map(PathBuf::from) else {
             return;
         };

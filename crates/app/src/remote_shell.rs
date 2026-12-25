@@ -2198,8 +2198,8 @@ impl Shell for RemoteShell {
     fn open_video(&self, path: &Path, max: (u32, u32)) -> Option<crate::video_host::VideoSession> {
         if let Some(url) = remote(path) {
             if url.scheme.is_cloudinary() {
-                let local = self.remotes.fetch(&url, OPEN_MAX).ok()?;
-                return self.inner.open_video(&local, max);
+                let https_url = self.remotes.cloudinary_url(&url, false).ok()?;
+                return self.inner.open_video(Path::new(&https_url), max);
             }
             return None;
         }

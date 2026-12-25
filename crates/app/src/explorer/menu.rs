@@ -205,6 +205,8 @@ pub(crate) enum MenuCommand {
     CopyCloudinaryUrl,
     /// Cloudinary media: copy `f_auto,q_auto` optimized delivery URL.
     CopyOptimizedUrl,
+    /// Cloudinary file(s): download to a chosen folder on this PC.
+    DownloadCloudinary,
     /// Details tree: the item's path below the folder shown (`src\ui\view.rs`).
     CopyRelativePath,
     /// Cloudinary folder: open Windows file picker and upload the selected file here.
@@ -414,6 +416,7 @@ pub(crate) const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::RevealInExplorer => Icon::Explorer,
         C::TogglePin => Icon::Pin,
         C::NewTextFile | C::NewFileIn | C::UploadFiles => Icon::Plus,
+        C::DownloadCloudinary => Icon::KfDownload,
         C::Properties => Icon::Info,
         C::OpenWith(_) | C::OpenWithType(_) | C::ChooseApp => Icon::OpenWith,
         C::ImportSettings => Icon::Settings,

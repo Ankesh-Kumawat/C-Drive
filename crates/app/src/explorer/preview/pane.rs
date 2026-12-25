@@ -128,6 +128,8 @@ pub(crate) enum PreviewEvent {
     CopyPath { path: PathBuf, is_dir: bool },
     /// Copy a Cloudinary item's delivery URL (optionally optimized with `f_auto,q_auto`).
     CopyCloudinaryUrl { path: PathBuf, optimized: bool },
+    /// Download a Cloudinary item to a chosen folder on this PC.
+    DownloadCloudinary { path: PathBuf },
     /// The item's Properties.
     Properties { path: PathBuf, is_dir: bool },
     /// A row of a previewed folder was clicked: enter `dir` and select `name` there.
@@ -673,6 +675,19 @@ impl PreviewPane {
                             cx.emit(PreviewEvent::CopyCloudinaryUrl {
                                 path: p.path.clone(),
                                 optimized: true,
+                            });
+                        }
+                    }),
+                ))
+                .child(quiet_button(
+                    "pane-download-cloudinary",
+                    crate::assets::Icon::KfDownload,
+                    true,
+                    "Download",
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        if let Some(p) = this.preview.as_ref() {
+                            cx.emit(PreviewEvent::DownloadCloudinary {
+                                path: p.path.clone(),
                             });
                         }
                     }),

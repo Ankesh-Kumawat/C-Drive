@@ -461,10 +461,10 @@ impl CloudinaryClient {
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            let width = item.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
-            let height = item.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+            let explicit_zero_dims = item.get("width").and_then(|v| v.as_u64()) == Some(0)
+                && item.get("height").and_then(|v| v.as_u64()) == Some(0);
             let is_audio = item.get("is_audio").and_then(|v| v.as_bool()).unwrap_or(false)
-                || (width == 0 && height == 0)
+                || explicit_zero_dims
                 || matches!(
                     fmt.as_str(),
                     "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma"

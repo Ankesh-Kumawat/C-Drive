@@ -354,6 +354,28 @@ impl Explorer {
                 _ => {}
             }
         }
+        if self.lists_a_folder()
+            && self
+                .current_path()
+                .and_then(arke_core::remote::RemoteUrl::from_path)
+                .is_some_and(|u| {
+                    u.scheme.is_cloudinary() && !u.path.trim_matches('/').starts_with('@')
+                })
+        {
+            buttons.push(
+                action_button(
+                    "upload",
+                    Icon::Plus,
+                    "Upload",
+                    Tone::Normal,
+                    compact,
+                    cx.listener(|this, _: &ClickEvent, w, cx| {
+                        this.upload_files_to_current(w, cx);
+                    }),
+                )
+                .into_any_element(),
+            );
+        }
         div()
             .relative()
             .child(slot_probe(&self.row_slots.rest))

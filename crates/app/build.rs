@@ -84,17 +84,21 @@ fn pack(name: &str, text: &str) {
 
 /// The changelogs and license texts, each compressed as its file name with `.z`.
 fn pack_documents(root: &Path) {
-    for name in [
-        "CHANGELOG.md",
-        "CHANGELOG.zh-TW.md",
-        "CHANGELOG.zh-CN.md",
-        "LICENSE",
-        "THIRD_PARTY_LICENSES.md",
+    for (name, required) in [
+        ("CHANGELOG.md", false),
+        ("CHANGELOG.zh-TW.md", false),
+        ("CHANGELOG.zh-CN.md", false),
+        ("LICENSE", true),
+        ("THIRD_PARTY_LICENSES.md", true),
     ] {
         let path = root.join(name);
         println!("cargo:rerun-if-changed={}", path.display());
-        let text = std::fs::read_to_string(&path)
-            .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()));
+        let text = if required {
+            std::fs::read_to_string(&path)
+                .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()))
+        } else {
+            std::fs::read_to_string(&path).unwrap_or_default()
+        };
         pack(&format!("{name}.z"), &text);
     }
 }
@@ -273,9 +277,9 @@ fn delay_load() {
         return;
     }
     for dll in DELAY_LOADED {
-        println!("cargo:rustc-link-arg-bin=arke=/DELAYLOAD:{dll}");
+        println!("cargo:rustc-link-arg-bin=CloudinaryManager=/DELAYLOAD:{dll}");
     }
-    println!("cargo:rustc-link-arg-bin=arke=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin=CloudinaryManager=delayimp.lib");
 }
 
 /// The checkout's git directory: `.git` itself, or in a linked worktree the folder its `.git` file

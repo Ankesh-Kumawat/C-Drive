@@ -342,10 +342,76 @@ impl PreviewPane {
             volume: Rc::default(),
             sound_hover: false,
         };
-        let file = self.on_disk(&path).unwrap_or(&path);
-        let Some(session) = self.services.shell.open_video(file, max) else {
+        let file = self.on_disk(&path).unwrap_or(&path).to_path_buf();
+        if arke_core::site::off_disk(&file) {
+            let shell = Arc::clone(&self.services.shell);
+            let (tx, rx) = flume::bounded(1);
+            crate::platform::spawn_thread("open-remote-video", move || {
+                let _ = tx.send(shell.open_video(&file, max));
+            });
+            let path_for_task = path.clone();
+            let loader = cx.spawn_in(window, async move |this, cx| {
+                let Ok(session) = rx.recv_async().await else {
+                    return;
+                };
+                let _ = this.update_in(cx, |this, window, cx| {
+                    if this
+                        .previewer
+                        .video
+                        .as_ref()
+                        .is_none_or(|v| v.path != path_for_task)
+                    {
+                        return;
+                    }
+                    match session {
+                        Some(session) => {
+                            this.attach_video_session(path_for_task, session, window, cx);
+                        }
+                        None => {
+                            if let Some(v) = &mut this.previewer.video {
+                                v.status = Status::Unavailable;
+                            }
+                            cx.notify();
+                        }
+                    }
+                });
+            });
+            self.previewer.video = Some(view(Status::Opening, None, Some(loader), None));
+            self.video_activity(cx);
+            return;
+        }
+        let Some(session) = self.services.shell.open_video(&file, max) else {
             self.previewer.video = Some(view(Status::Unavailable, None, None, None));
             return;
+        };
+        self.attach_video_session(path, session, window, cx);
+    }
+
+    fn attach_video_session(
+        &mut self,
+        path: PathBuf,
+        session: VideoSession,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let now = cx.background_executor().now();
+        let view = |status, session, reports, watchdog| VideoView {
+            path: path.clone(),
+            session,
+            status,
+            _reports: reports,
+            _watchdog: watchdog,
+            controls: Controls {
+                shown: true,
+                fading: false,
+                active_at: now,
+                hovered: false,
+                hide: None,
+                hide_pending: false,
+            },
+            seek: Rc::default(),
+            volume: Rc::default(),
+            sound_hover: false,
         };
         // File Explorer's and Photos' way: it plays at once, with sound.
         if self.previewer.sound_save.is_none() {
