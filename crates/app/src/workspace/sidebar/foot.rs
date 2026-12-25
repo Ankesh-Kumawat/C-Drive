@@ -292,6 +292,7 @@ impl Sidebar {
                     .items_center()
                     .gap(theme::s_2())
                     .child(self.foot_settings(Shape::Row, cx))
+                    .child(self.foot_updates(cx))
                     .children(items.into_iter().map(|(item, hidden)| {
                         let button = match item {
                             Item::Shelf => self.foot_shelf(Shape::Row, cx),
@@ -389,6 +390,43 @@ impl Sidebar {
                 }),
             );
         self.foot_keys(el, shape, "settings", Rc::new(toggle), None)
+    }
+
+    /// Quick "Check for updates" button in the sidebar footer.
+    fn foot_updates(&self, cx: &App) -> AnyElement {
+        let state = crate::update::UpdateState::get(cx);
+        let has_news = crate::update::UpdateState::has_news(cx);
+        let tip = match &state {
+            crate::update::UpdateState::Available(r) => {
+                format!("Update available: v{} (click to open)", r.version)
+            }
+            crate::update::UpdateState::Checking => "Checking for updates...".to_owned(),
+            crate::update::UpdateState::UpToDate => "Up to date (click to check again)".to_owned(),
+            _ => "Check for updates".to_owned(),
+        };
+        let key = SharedString::from("foot-updates");
+        let icon = div()
+            .child(sized(Icon::Update, self.swollen(&key, theme::icon(), cx), has_news))
+            .into_any_element();
+        let button = Button {
+            id: "check-updates".into(),
+            selector: "check-updates".to_owned(),
+            label: "Updates".into(),
+            lit: has_news,
+        };
+        Self::foot_button(button, Shape::Row, icon)
+            .tooltip(crate::workspace::tooltip(tip))
+            .on_click(self.on_window(|this, _: &ClickEvent, window, cx| {
+                let channel = crate::settings::SettingsStore::global(cx)
+                    .read(cx)
+                    .settings
+                    .update_channel();
+                crate::update::start_check(channel, cx);
+                if !this.settings_open() {
+                    this.show_settings(window, cx);
+                }
+            }))
+            .into_any_element()
     }
 
     /// The Recycle Bin: what is let go on it is deleted.

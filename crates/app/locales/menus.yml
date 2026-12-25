@@ -2370,7 +2370,7 @@ tray.open:
   sk: Nové okno
   cs: Nové okno
 tray.takeover:
-  en: Open folders in Arke
+  en: Open folders in C Drive
   zh-TW: 用 Arke 開啟資料夾
   zh-CN: 用 Arke 打开文件夹
   de: Ordner in Arke öffnen
@@ -2388,7 +2388,7 @@ tray.takeover:
   sk: Otvárať priečinky v Arke
   cs: Otevírat složky v Arke
 tray.quit:
-  en: Quit Arke
+  en: Quit C Drive
   zh-TW: 結束 Arke
   zh-CN: 退出 Arke
   de: Arke beenden

@@ -15,7 +15,7 @@ path = "src/lib.rs"
 doctest = false
 
 [[bin]]
-name = "CloudinaryManager"
+name = "CDrive"
 path = "src/main.rs"
 
 [dependencies]

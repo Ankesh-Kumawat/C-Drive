@@ -11,9 +11,9 @@ pub(crate) const COMMIT: &str = env!("ARKE_COMMIT");
 /// GitHub repo with releases (`owner/name`); empty disables update checks
 pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
 /// Source repository URL (Settings › About › Source code).
-pub(crate) const SOURCE_URL: &str = "https://github.com/Ankesh-Kumawat/CloudinaryManager";
+pub(crate) const SOURCE_URL: &str = "https://github.com/Ankesh-Kumawat/C-Drive";
 /// Attribution notice in Settings › About (AGPL-3.0, NOTICE section 7(b)).
-pub(crate) const COPYRIGHT: &str = "Cloudinary Manager • Forked from Arke (Copyright © 2026 Koimsurai)";
+pub(crate) const COPYRIGHT: &str = "C Drive • Forked from Arke (Copyright © 2026 Koimsurai)";
 /// Arke's own notice and license, first in Settings › About › Licenses.
 const NOTICE: &str = include_str!("../../../NOTICE");
 const LICENSE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/LICENSE.z"));

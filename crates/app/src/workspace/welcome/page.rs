@@ -73,7 +73,7 @@ impl Step {
     fn title(self) -> Cow<'static, str> {
         match self {
             Self::Habits => t!("onboarding.welcome"),
-            Self::Look => Cow::Borrowed("Welcome to Cloudinary Manager"),
+            Self::Look => Cow::Borrowed("Welcome to C Drive"),
             Self::Connect => t!("onboarding.connect_title"),
             Self::Know => t!("welcome.step_know"),
         }
@@ -83,7 +83,7 @@ impl Step {
         match self {
             Self::Habits => t!("welcome.lead"),
             Self::Look => Cow::Borrowed(
-                "Pick your theme, tab layout, and file icons — then connect your Cloudinary account to start managing your media.",
+                "Pick your theme, tab layout, and file icons — then connect your Cloudinary account to start managing your media in C Drive.",
             ),
             Self::Connect => t!("welcome.connect_lead"),
             Self::Know => t!("welcome.know_lead"),

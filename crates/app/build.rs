@@ -277,9 +277,9 @@ fn delay_load() {
         return;
     }
     for dll in DELAY_LOADED {
-        println!("cargo:rustc-link-arg-bin=CloudinaryManager=/DELAYLOAD:{dll}");
+        println!("cargo:rustc-link-arg-bin=CDrive=/DELAYLOAD:{dll}");
     }
-    println!("cargo:rustc-link-arg-bin=CloudinaryManager=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin=CDrive=delayimp.lib");
 }
 
 /// The checkout's git directory: `.git` itself, or in a linked worktree the folder its `.git` file
@@ -337,7 +337,7 @@ fn main() {
     let commit = env_or("ARKE_COMMIT", git_commit);
     let repo = env_or(
         "ARKE_RELEASES_REPO",
-        || "Ankesh-Kumawat/CloudinaryManager".into(),
+        || "Ankesh-Kumawat/C-Drive".into(),
     );
     println!("cargo:rustc-env=ARKE_VERSION={version}");
     println!("cargo:rustc-env=ARKE_CHANNEL={channel}");

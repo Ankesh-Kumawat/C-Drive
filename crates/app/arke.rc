@@ -15,11 +15,11 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "Ankesh Kumawat"
-      VALUE "FileDescription", "Cloudinary Manager"
+      VALUE "FileDescription", "C Drive"
       VALUE "FileVersion", "@VERSION@"
-      VALUE "InternalName", "CloudinaryManager"
-      VALUE "OriginalFilename", "CloudinaryManager.exe"
-      VALUE "ProductName", "Cloudinary Manager"
+      VALUE "InternalName", "CDrive"
+      VALUE "OriginalFilename", "CDrive.exe"
+      VALUE "ProductName", "C Drive"
       VALUE "ProductVersion", "@VERSION@"
     END
   END

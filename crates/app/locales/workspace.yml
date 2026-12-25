@@ -3114,7 +3114,7 @@ cmd.open_setup_guide:
   sk: Uvítacia stránka
   cs: Uvítací stránka
 cmd.toggle_takeover:
-  en: Turn “Open folders in Arke” on or off
+  en: Turn “Open folders in C Drive” on or off
   zh-TW: 開啟或關閉「用 Arke 開啟資料夾」
   zh-CN: 开启或关闭“用 Arke 打开文件夹”
   de: „Ordner in Arke öffnen“ ein- oder ausschalten
@@ -3132,7 +3132,7 @@ cmd.toggle_takeover:
   sk: Zapnúť alebo vypnúť „Otvárať priečinky v Arke“
   cs: Zapnout nebo vypnout „Otevírat složky v Arke“
 takeover.now:
-  en: "Open folders in Arke: %{state}"
+  en: "Open folders in C Drive: %{state}"
   zh-TW: "用 Arke 開啟資料夾：%{state}"
   zh-CN: "用 Arke 打开文件夹：%{state}"
   de: "Ordner in Arke öffnen: %{state}"
@@ -3150,7 +3150,7 @@ takeover.now:
   sk: "Otvárať priečinky v Arke: %{state}"
   cs: "Otevírat složky v Arke: %{state}"
 cmd.quit:
-  en: Quit Arke
+  en: Quit C Drive
   zh-TW: 結束 Arke
   zh-CN: 退出 Arke
   de: Arke beenden

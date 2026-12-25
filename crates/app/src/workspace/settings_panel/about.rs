@@ -183,12 +183,12 @@ fn about_header() -> AnyElement {
                     div()
                         .text_size(theme::fs_20())
                         .font_weight(theme::FW_STRONG)
-                        .child(readable("Cloudinary Manager")),
+                        .child(readable("C Drive")),
                 )
                 .child(
                     div()
                         .text_size(theme::fs_13())
-                        .child(readable("Desktop media manager for Cloudinary")),
+                        .child(readable("Cloud media drive for Cloudinary")),
                 )
                 .child(
                     div()

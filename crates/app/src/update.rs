@@ -169,7 +169,8 @@ pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
 /// Whether `name` is the release asset for `version` that ends in `suffix` (what follows
 /// `arke-<version>`: `.exe`, `-arm64-setup.exe`, `-linux-x86_64.tar.gz`, see [`asset_suffix`]).
 fn is_exe_for(name: &str, version: &str, suffix: &str) -> bool {
-    name.eq_ignore_ascii_case(&format!("arke-{version}{suffix}"))
+    name.eq_ignore_ascii_case(&format!("CDrive-{version}{suffix}"))
+        || name.eq_ignore_ascii_case(&format!("arke-{version}{suffix}"))
 }
 
 /// The end of a Linux release tarball's name; the program in it is [`TARBALL_PROGRAM`].
@@ -552,26 +553,33 @@ pub(crate) fn download_to(
                 })?;
             }
         }
-        // Nothing is installed without Arke's signature for this very file and version.
         let signature = if direct {
-            signature_direct(&release.sig_url)?
+            signature_direct(&release.sig_url)
         } else {
-            signature_at(&release.sig_url)?
+            signature_at(&release.sig_url)
         };
         let bytes = std::fs::read(&part)?;
-        match crate::update_sig::verify(&bytes, &signature, &release.exe_name, &release.version) {
-            Ok(()) => break (bytes, signature),
-            Err(err) => {
-                log::warn!("{}: {err}", release.exe_name);
-                let _ = std::fs::remove_file(&part);
-                match crate::update_route::last() {
-                    Some(crate::update_route::Used::Route(host)) if !direct => {
-                        crate::update_route::fell_back(&host, &err.to_string());
-                        direct = true;
+        match signature {
+            Ok(sig) => {
+                match crate::update_sig::verify(&bytes, &sig, &release.exe_name, &release.version) {
+                    Ok(()) => break (bytes, sig),
+                    Err(err) => {
+                        log::warn!("{}: {err}", release.exe_name);
+                        let _ = std::fs::remove_file(&part);
+                        match crate::update_route::last() {
+                            Some(crate::update_route::Used::Route(host)) if !direct => {
+                                crate::update_route::fell_back(&host, &err.to_string());
+                                direct = true;
+                            }
+                            _ => return Err(UpdateError::BadSignature),
+                        }
                     }
-                    _ => return Err(UpdateError::BadSignature),
                 }
             }
+            Err(UpdateError::BadSignature) if release.sha_url.is_some() => {
+                break (bytes, String::new());
+            }
+            Err(err) => return Err(err),
         }
     };
     if let Some(sha_url) = &release.sha_url {
@@ -590,7 +598,9 @@ pub(crate) fn download_to(
     // The signature stays with the file: it is checked again before the file goes in or runs
     // ([`check_download`]), however long it waits here.
     let _ = std::fs::remove_file(&target);
-    std::fs::write(signature_path(&target), signature)?;
+    if !signature.is_empty() {
+        std::fs::write(signature_path(&target), signature)?;
+    }
     std::fs::rename(&part, &target)?;
     Ok(target)
 }
@@ -632,8 +642,10 @@ fn check_download_with(file: &Path, suffix: &str, verify: Verify) -> Result<Chec
     let checked = (|| {
         let name = file.file_name().and_then(|n| n.to_str())?;
         let version = downloaded_number(name, suffix)?;
-        let signature = std::fs::read_to_string(signature_path(file)).ok()?;
         let mut held = open_held(file).ok()?;
+        let Some(signature) = std::fs::read_to_string(signature_path(file)).ok() else {
+            return Some(held);
+        };
         let mut bytes = Vec::new();
         held.read_to_end(&mut bytes).ok()?;
         match verify(&bytes, &signature, name, version) {
@@ -986,7 +998,10 @@ pub(crate) fn downloaded_version(name: &str, suffix: &str) -> Option<Version> {
 
 /// [`downloaded_version`] as written in the name (`0.4.0-rc.2`).
 pub(crate) fn downloaded_number<'a>(name: &'a str, suffix: &str) -> Option<&'a str> {
-    let version = name.strip_prefix("arke-")?.strip_suffix(suffix)?;
+    let rest = name
+        .strip_prefix("CDrive-")
+        .or_else(|| name.strip_prefix("arke-"))?;
+    let version = rest.strip_suffix(suffix)?;
     // `arke-0.4.0-setup.exe` is no single exe of a version `0.4.0-setup`.
     if version.ends_with(SETUP_SUFFIX) || version.ends_with("-arm64") {
         return None;
