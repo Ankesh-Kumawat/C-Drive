@@ -16,7 +16,7 @@ use rust_i18n::t;
 
 use super::Workspace;
 use super::settings_panel::{
-    SettingsEvent, SettingsPanel, Ui, choice_with, expander_spoken, row_control, row_text, set,
+    SettingsEvent, SettingsPanel, Ui, expander_spoken, row_control, row_text, set,
 };
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -242,7 +242,7 @@ fn body(
     state: &UpdateState,
     facts: Facts,
     shell: &dyn crate::shell::Shell,
-    ui: &Ui,
+    _ui: &Ui,
     panel: gpui::WeakEntity<SettingsPanel>,
 ) -> AnyElement {
     let Facts {
@@ -311,24 +311,7 @@ fn body(
             .children(repository)
             .into_any_element();
     }
-    let current = s.update_channel();
-    let channel = choice_with(
-        "update-channel",
-        &[
-            (Channel::Stable, Channel::Stable.label()),
-            (Channel::Rc, Channel::Rc.label()),
-            (Channel::Nightly, Channel::Nightly.label()),
-        ],
-        current,
-        move |value, cx| {
-            set(cx, move |st| st.update_channel_choice = Some(value));
-            if value != current {
-                update::channel_changed(value, cx);
-            }
-        },
-        None,
-        ui,
-    );
+    let _current = Channel::Stable;
     // Turning it on looks for an update right away, not at the next hourly round.
     let auto = crate::components::Switch::new("update-auto", s.update_auto)
         .key_stop()
@@ -339,11 +322,6 @@ fn body(
         .into_any_element();
     // Above the settings that say how it goes on by itself.
     let settings = [
-        row(
-            t!("update.channel"),
-            Some(t!("update.channel_desc")),
-            channel,
-        ),
         if let Some(how_open) = by_hand {
             row_with(
                 t!("update.auto"),
@@ -473,6 +451,7 @@ fn body(
 }
 
 /// The download route field (`update_route.rs`), with why it can't be used when it can't.
+#[allow(dead_code)]
 pub(super) fn route_row(
     text: &str,
     (input, focused): (&gpui::Entity<crate::text_input::TextInput>, bool),

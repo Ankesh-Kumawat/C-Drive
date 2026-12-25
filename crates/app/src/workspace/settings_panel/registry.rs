@@ -1418,20 +1418,6 @@ pub(super) static ROWS: &[Row] = &[
         about::setup_guide,
     ),
     Row::new(
-        (P::About, G::AboutRows, 50),
-        "report",
-        "report.title",
-        about::report,
-    ),
-    Row::new(
-        (P::About, G::AboutAdvanced, 10),
-        "update-route",
-        "update.route",
-        about::update_route,
-    )
-    // A package manager owns the update (and its route) when the exe lives in its folder.
-    .when(|_| crate::update::package_manager().is_none()),
-    Row::new(
         (P::About, G::AboutAdvanced, 20),
         "settings-file",
         "settings.settings_file",

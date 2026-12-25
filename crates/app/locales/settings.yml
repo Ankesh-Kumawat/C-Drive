@@ -6762,7 +6762,7 @@ settings.start_menu:
   cs: Zobrazit Arke v nabídce Start
 # ─── Uninstall (Settings > About, arke --uninstall)
 uninstall.title:
-  en: "Remove Arke from this PC"
+  en: "Remove C Drive from this PC"
   zh-TW: "從這台電腦移除 Arke"
   zh-CN: "从这台电脑卸载 Arke"
   de: Arke von diesem PC entfernen
@@ -6816,7 +6816,7 @@ uninstall.button:
   sk: Odstrániť…
   cs: Odebrat…
 uninstall.confirm_title:
-  en: "Remove Arke from this PC?"
+  en: "Remove C Drive from this PC?"
   zh-TW: "要從這台電腦移除 Arke 嗎？"
   zh-CN: "要从这台电脑卸载 Arke 吗？"
   de: Arke von diesem PC entfernen?

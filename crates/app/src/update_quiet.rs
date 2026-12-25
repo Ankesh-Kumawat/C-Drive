@@ -282,6 +282,7 @@ pub(crate) fn ops_running(cx: &App) -> bool {
         .any(crate::op_center::Job::running)
 }
 
+#[allow(dead_code)]
 fn visible_on(release: &Release, channel: Channel) -> bool {
     Version::parse(&release.version).is_some_and(|v| v.channel() <= channel)
 }
@@ -490,6 +491,7 @@ pub(crate) fn forget(cx: &mut App) {
 
 /// The channel changed to `channel`. A background download it doesn't offer (an RC after
 /// switching to stable) is dropped; one it does stays. Returns whether there was one.
+#[allow(dead_code)]
 pub(crate) fn channel_changed(channel: Channel, cx: &mut App) -> bool {
     let Some(q) = cx.try_global::<Quiet>() else {
         return false;

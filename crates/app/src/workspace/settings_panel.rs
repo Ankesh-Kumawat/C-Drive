@@ -141,6 +141,7 @@ pub(super) enum SettingsEvent {
     /// Export the settings to the active tab's Downloads folder.
     Export,
     /// A "Report a problem" button: copying and saving use the active tab's shell and folders.
+    #[allow(dead_code)]
     Report(super::report_page::ReportAction),
     /// Appearance › Layout › "Edit layout": leave the page, so a folder's panes and bars are
     /// drawn, and open the layout editor over them.
@@ -169,7 +170,9 @@ pub(crate) struct SettingsPanel {
     scroll: ScrollHandle,
     scrollbar_drag: ScrollbarDrag,
     /// The report text box in About › Report a problem, which scrolls inside the page.
+    #[allow(dead_code)]
     report_scroll: ScrollHandle,
+    #[allow(dead_code)]
     report_scrollbar: ScrollbarDrag,
     /// Accent hex input (`#RRGGBB`).
     accent_input: Entity<TextInput>,

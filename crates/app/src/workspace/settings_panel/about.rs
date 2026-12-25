@@ -53,6 +53,7 @@ pub(super) fn update(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
 
 /// The download route, a row of the "Network and file locations" group (it was inside the update
 /// card). Hidden while a package manager owns the exe, as the rest of the update card is.
+#[allow(dead_code)]
 pub(super) fn update_route(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let page = p.panel;
     let focused = page.route_input.focus_handle(cx).is_focused(p.window);
@@ -136,6 +137,7 @@ pub(super) fn whats_new_auto(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> An
     )
 }
 
+#[allow(dead_code)]
 pub(super) fn report(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let page = p.panel;
     super::super::report_page::report_card(

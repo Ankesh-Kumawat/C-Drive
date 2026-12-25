@@ -1827,6 +1827,7 @@ fn roll_back_with(steps: &dyn SwapSteps, exe: &Path) -> std::io::Result<()> {
 
 /// What to do with the shown result once the update channel changes.
 #[derive(Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 pub(crate) enum OnChannelChange {
     /// A download is running or done: that release stays.
     Keep,
@@ -1836,6 +1837,7 @@ pub(crate) enum OnChannelChange {
     Check,
 }
 
+#[allow(dead_code)]
 pub(crate) const fn on_channel_change(state: &UpdateState, can_check: bool) -> OnChannelChange {
     match state {
         UpdateState::Downloading(..) | UpdateState::Ready(..) | UpdateState::Canceled(..) => {
@@ -1848,6 +1850,7 @@ pub(crate) const fn on_channel_change(state: &UpdateState, can_check: bool) -> O
 
 /// The channel was changed in Settings. Without this the page kept showing the old channel's
 /// answer ("up to date") until the next check, so switching seemed to do nothing.
+#[allow(dead_code)]
 pub(crate) fn channel_changed(channel: Channel, cx: &mut App) {
     let auto = crate::settings::SettingsStore::global(cx)
         .read(cx)
