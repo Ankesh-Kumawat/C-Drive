@@ -53,7 +53,7 @@ jobs:
           $ver = "${{ steps.meta.outputs.version }}"
           Copy-Item "target\release\CDrive.exe" "dist\CDrive.exe"
           Copy-Item "target\release\CDrive.exe" "dist\CDrive-$ver.exe"
-          & $env:ISCC "/DAppVersion=$ver" "/DSourceExe=..\dist\CDrive.exe" "/O..\dist" "installer\CDrive.iss"
+          & $env:ISCC "/DAppVersion=$ver" "/DSourceExe=$PWD\dist\CDrive.exe" "/O$PWD\dist" "installer\CDrive.iss"
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
           Copy-Item "dist\CDrive-$ver-setup.exe" "dist\CDrive-setup.exe"
           $zipStage = "dist\portable"
