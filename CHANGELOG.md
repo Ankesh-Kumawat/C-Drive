@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.4 (2026-12-25)
+
+### Features
+
+- Cleaned up **About and updates** page (removed unused release channel selector, download route, and problem report).
+- Fixed **What's New** changelog formatting so all release notes display cleanly inside the app.
+
+### Fixes
+
+- Rebranded remaining Welcome and Uninstall labels to **C Drive**.
+
 ## 0.0.3 (2026-12-25)
 
 ### Features
