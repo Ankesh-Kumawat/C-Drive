@@ -1063,6 +1063,20 @@ impl Explorer {
                 None,
                 C::DownloadCloudinary,
             ));
+            if targets.iter().all(|(p, _)| {
+                matches!(
+                    arke_core::filetype::kind_for_extension(
+                        p.extension().and_then(|e| e.to_str()).unwrap_or_default()
+                    ),
+                    arke_core::filetype::FileKind::Video | arke_core::filetype::FileKind::Audio
+                )
+            }) {
+                entries.push(item(
+                    lab("mark_as_audio", "Move to Music (Tag Audio)"),
+                    None,
+                    C::MarkAsAudio,
+                ));
+            }
         }
         entries.push(item(
             lab("copy_path", t!("menu.copy_path")),

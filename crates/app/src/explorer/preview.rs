@@ -84,7 +84,7 @@ use crate::theme;
 // The Length and Bitrate columns read the way the preview's details do (`explorer/reads.rs`).
 pub(super) use load::media_details_of;
 pub(super) use pane::preview_frame;
-pub(crate) use pane::{PreviewEvent, PreviewIcon, PreviewPane, PreviewProps, program_rows};
+pub(crate) use pane::{PreviewEvent, PreviewIcon, PreviewPane, PreviewProps, SnippetKind, program_rows};
 pub(crate) use pdf_pane::RenderedPage;
 pub(super) use select::{TextSelect, select_runs, text_piece};
 use text::TextHead;
@@ -619,6 +619,9 @@ impl Explorer {
             }
             PreviewEvent::CopyCloudinaryUrl { path, optimized } => {
                 self.copy_cloudinary_urls(&[(path.clone(), false)], *optimized);
+            }
+            PreviewEvent::CopyCloudinarySnippet { path, kind } => {
+                self.copy_cloudinary_snippet(path, *kind);
             }
             PreviewEvent::DownloadCloudinary { path } => {
                 self.download_cloudinary_files(&[(path.clone(), false)], window, cx);

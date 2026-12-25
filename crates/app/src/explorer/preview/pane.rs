@@ -112,6 +112,13 @@ pub(in crate::explorer) fn nothing_icon_size() -> Pixels {
 
 /// What the preview asks of the pane it belongs to: the list, navigation and the item's commands
 /// are the pane's. The Explorer subscribes to these.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SnippetKind {
+    HtmlImg,
+    ReactImage,
+    FlutterNetwork,
+}
+
 pub(crate) enum PreviewEvent {
     /// Open the item: enter a folder, or open a file with its default app. Quick Look closes
     /// first when `close_look`.
@@ -128,6 +135,8 @@ pub(crate) enum PreviewEvent {
     CopyPath { path: PathBuf, is_dir: bool },
     /// Copy a Cloudinary item's delivery URL (optionally optimized with `f_auto,q_auto`).
     CopyCloudinaryUrl { path: PathBuf, optimized: bool },
+    /// Copy a ready-to-paste developer snippet (`HTML <img>`, `React`, `Flutter`).
+    CopyCloudinarySnippet { path: PathBuf, kind: SnippetKind },
     /// Download a Cloudinary item to a chosen folder on this PC.
     DownloadCloudinary { path: PathBuf },
     /// The item's Properties.
@@ -819,6 +828,50 @@ impl PreviewPane {
                 value.into_any_element()
             };
             list = list.child(Self::detail_row(ix, key, value, spoken, column, subtle));
+        }
+        if !preview.entry.is_dir_like()
+            && arke_core::remote::RemoteUrl::from_path(&preview.path)
+                .is_some_and(|u| u.scheme.is_cloudinary())
+        {
+            let chip = |id: &'static str, label: &'static str, kind: SnippetKind| {
+                div()
+                    .id(id)
+                    .px(theme::s_8())
+                    .py(theme::s_2())
+                    .rounded(theme::r_4())
+                    .bg(theme::wash())
+                    .border_1()
+                    .border_color(theme::line())
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text())
+                    .cursor_pointer()
+                    .hover(|s| s.bg(theme::selection()))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        if let Some(p) = this.preview.as_ref() {
+                            cx.emit(PreviewEvent::CopyCloudinarySnippet {
+                                path: p.path.clone(),
+                                kind,
+                            });
+                        }
+                    }))
+                    .child(label)
+            };
+            let snippets = div()
+                .flex()
+                .flex_wrap()
+                .gap(theme::s_4())
+                .child(chip("snip-html", "HTML <img>", SnippetKind::HtmlImg))
+                .child(chip("snip-react", "React", SnippetKind::ReactImage))
+                .child(chip("snip-flutter", "Flutter", SnippetKind::FlutterNetwork))
+                .into_any_element();
+            list = list.child(Self::detail_row(
+                99,
+                "Snippets".to_owned(),
+                snippets,
+                None,
+                column,
+                subtle,
+            ));
         }
         list.into_any_element()
     }

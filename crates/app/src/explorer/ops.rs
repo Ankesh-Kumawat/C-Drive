@@ -2579,6 +2579,12 @@ impl Explorer {
             .map(|n| Arc::from(n.to_string_lossy().as_ref()))
             .collect();
         let arrive = Some((dest.clone(), names));
+        log::info!(
+            "transfer start: verb={} sources={:?} dest={}",
+            if is_move { "move" } else { "copy" },
+            sources,
+            dest.display()
+        );
         let op = if is_move {
             FileOp::Move { sources, dest }
         } else {
@@ -2607,6 +2613,7 @@ impl Explorer {
                 }
                 _ => result,
             };
+            log::info!("transfer done: verb={verb} result={result:?}");
             if !writable.is_empty()
                 && matches!(result, Ok(OpOutcome::Done))
                 && let (Some(names), Some((dest, _))) = (&landed, &arrive)

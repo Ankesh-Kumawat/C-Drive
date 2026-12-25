@@ -332,6 +332,7 @@ impl Workspace {
             return false;
         }
         self.open_settings_for_home(window, cx);
+        self.open_home_as(false, true, window, cx);
         self.open_net_dialog(
             crate::net_dialog::NetDialogKind::Map {
                 letters: Vec::new(),

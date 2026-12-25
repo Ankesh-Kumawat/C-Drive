@@ -514,7 +514,14 @@ pub(super) static ROWS: &[Row] = &[
         "Connected accounts",
         cloudinary::accounts_list,
     )
-    .words(&["cloudinary", "accounts", "disconnect", "open"]),
+    .words(&["cloudinary", "accounts", "disconnect", "open", "storage", "quota"]),
+    Row::new(
+        (P::Cloudinary, G::CloudinaryAccounts, 20),
+        "cloudinary-presets",
+        "Upload presets",
+        cloudinary::upload_presets,
+    )
+    .words(&["cloudinary", "presets", "unsigned", "signed", "upload"]),
     // General.
     Row::new(
         (P::General, G::GeneralNote, 10),

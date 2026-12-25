@@ -207,6 +207,8 @@ pub(crate) enum MenuCommand {
     CopyOptimizedUrl,
     /// Cloudinary file(s): download to a chosen folder on this PC.
     DownloadCloudinary,
+    /// Cloudinary video/audio file(s): tag as `audio` so they sort into Music (`@audio`).
+    MarkAsAudio,
     /// Details tree: the item's path below the folder shown (`src\ui\view.rs`).
     CopyRelativePath,
     /// Cloudinary folder: open Windows file picker and upload the selected file here.
@@ -417,6 +419,7 @@ pub(crate) const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::TogglePin => Icon::Pin,
         C::NewTextFile | C::NewFileIn | C::UploadFiles => Icon::Plus,
         C::DownloadCloudinary => Icon::KfDownload,
+        C::MarkAsAudio => Icon::KfMusic,
         C::Properties => Icon::Info,
         C::OpenWith(_) | C::OpenWithType(_) | C::ChooseApp => Icon::OpenWith,
         C::ImportSettings => Icon::Settings,

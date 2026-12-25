@@ -68,6 +68,17 @@ pub struct CloudinaryUsage {
     pub credits_limit: f64,
 }
 
+/// Cloudinary upload preset summary (from `/v1_1/{cloud_name}/upload_presets`).
+#[derive(Clone, Debug)]
+pub struct UploadPreset {
+    /// Preset name.
+    pub name: String,
+    /// Whether unsigned client uploads are allowed.
+    pub unsigned: bool,
+    /// Default destination folder (empty if root).
+    pub folder: String,
+}
+
 /// Shared in-memory cache of listed assets and folder listings so `stat`, `download`,
 /// `thumbnail`, `rename`, `delete`, and repeat folder opens are instant.
 #[derive(Default)]
@@ -76,10 +87,12 @@ pub struct CloudinaryCache {
     folders: Mutex<HashMap<String, Entry>>,
     listings: Mutex<HashMap<String, (SystemTime, Vec<Entry>)>>,
     usage: Mutex<HashMap<String, (SystemTime, CloudinaryUsage)>>,
+    pinged: Mutex<HashMap<String, SystemTime>>,
 }
 
-const LIST_CACHE_TTL: Duration = Duration::from_secs(30);
-const USAGE_CACHE_TTL: Duration = Duration::from_secs(300);
+const LIST_CACHE_TTL: Duration = Duration::from_secs(300);
+const USAGE_CACHE_TTL: Duration = Duration::from_secs(600);
+const PING_CACHE_TTL: Duration = Duration::from_secs(300);
 
 impl CloudinaryCache {
     fn key(cloud: &str, path: &str) -> String {
@@ -228,7 +241,10 @@ impl CloudinaryClient {
                 serde_json::from_slice(&out)
                     .map_err(|e| RemoteError::Server(format!("invalid Cloudinary JSON: {e}")))
             }
-            401 | 403 => Err(RemoteError::LoginFailed),
+            401 | 403 => {
+                log::warn!("cloudinary auth failed: HTTP {status}");
+                Err(RemoteError::LoginFailed)
+            }
             404 => Err(RemoteError::NotFound),
             409 => Err(RemoteError::Exists),
             _ => {
@@ -236,6 +252,7 @@ impl CloudinaryClient {
                     .ok()
                     .and_then(|v| v.get("error")?.get("message")?.as_str().map(str::to_owned))
                     .unwrap_or_else(|| format!("Cloudinary HTTP {status}"));
+                log::warn!("cloudinary API error: HTTP {status}: {msg}");
                 Err(RemoteError::Server(msg))
             }
         }
@@ -300,6 +317,100 @@ impl CloudinaryClient {
             .lock()
             .insert(self.cloud_name.clone(), (SystemTime::now(), usage.clone()));
         Ok(usage)
+    }
+
+    /// Lists upload presets for this Cloudinary account.
+    pub fn list_upload_presets(&self) -> RemoteResult<Vec<UploadPreset>> {
+        self.require_creds()?;
+        let url = format!(
+            "{API_BASE}/{}/upload_presets?max_results=100",
+            encode_segment(&self.cloud_name)
+        );
+        let json = self.send_json("GET", url, true, Body::Empty, None)?;
+        let presets = json
+            .get("presets")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|item| {
+                        let name = item.get("name")?.as_str()?.to_owned();
+                        let unsigned = item
+                            .get("unsigned")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false);
+                        let folder = item
+                            .get("settings")
+                            .and_then(|s| s.get("folder").or_else(|| s.get("asset_folder")))
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_owned();
+                        Some(UploadPreset {
+                            name,
+                            unsigned,
+                            folder,
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(presets)
+    }
+
+    /// Creates a new upload preset on Cloudinary.
+    pub fn create_upload_preset(
+        &self,
+        name: &str,
+        unsigned: bool,
+        folder: &str,
+    ) -> RemoteResult<()> {
+        self.require_creds()?;
+        let url = format!(
+            "{API_BASE}/{}/upload_presets",
+            encode_segment(&self.cloud_name)
+        );
+        let mut form = format!(
+            "name={}&unsigned={}",
+            utf8_percent_encode(name.trim(), QUERY_SET),
+            if unsigned { "true" } else { "false" }
+        );
+        let folder = folder.trim().trim_matches('/');
+        if !folder.is_empty() {
+            form.push_str("&folder=");
+            form.push_str(&utf8_percent_encode(folder, QUERY_SET).to_string());
+            form.push_str("&asset_folder=");
+            form.push_str(&utf8_percent_encode(folder, QUERY_SET).to_string());
+        }
+        log::info!(
+            "cloudinary create_upload_preset: cloud={} name={} unsigned={} folder={:?}",
+            self.cloud_name,
+            name.trim(),
+            unsigned,
+            folder
+        );
+        let _ = self.send_json(
+            "POST",
+            url,
+            true,
+            Body::Bytes(form.as_bytes()),
+            Some("application/x-www-form-urlencoded"),
+        )?;
+        Ok(())
+    }
+
+    /// Deletes an upload preset by `name`.
+    pub fn delete_upload_preset(&self, name: &str) -> RemoteResult<()> {
+        self.require_creds()?;
+        let url = format!(
+            "{API_BASE}/{}/upload_presets/{}",
+            encode_segment(&self.cloud_name),
+            encode_segment(name)
+        );
+        log::info!(
+            "cloudinary delete_upload_preset: cloud={} name={name}",
+            self.cloud_name
+        );
+        let _ = self.send_json("DELETE", url, true, Body::Empty, None)?;
+        Ok(())
     }
 
     /// Lists subfolders and assets in `folder_path` (e.g. `"/"` or `"/anime/posters"`).
@@ -415,12 +526,12 @@ impl CloudinaryClient {
         for _ in 0..4 {
             let mut url = if prefix.is_empty() {
                 format!(
-                    "{API_BASE}/{}/resources/{rtype}/upload?max_results=500",
+                    "{API_BASE}/{}/resources/{rtype}/upload?tags=true&max_results=500",
                     encode_segment(&self.cloud_name)
                 )
             } else {
                 format!(
-                    "{API_BASE}/{}/resources/{rtype}/upload?prefix={}&max_results=500",
+                    "{API_BASE}/{}/resources/{rtype}/upload?prefix={}&tags=true&max_results=500",
                     encode_segment(&self.cloud_name),
                     utf8_percent_encode(prefix, QUERY_SET)
                 )
@@ -453,30 +564,68 @@ impl CloudinaryClient {
             _ => "raw",
         };
         let arr = self.fetch_type_resources(rtype, "");
+        if matches!(library, "@videos" | "@audio") {
+            // Single fetch populates both @videos and @audio caches to avoid duplicate API calls.
+            let mut video_entries = Vec::new();
+            let mut audio_entries = Vec::new();
+            let mut seen_v = std::collections::HashSet::new();
+            let mut seen_a = std::collections::HashSet::new();
+            for item in &arr {
+                let fmt = item
+                    .get("format")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                let width = item.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
+                let height = item.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+                let is_audio_flag = item.get("is_audio").and_then(|v| v.as_bool()).unwrap_or(false);
+                let has_audio_tag = item
+                    .get("tags")
+                    .and_then(|v| v.as_array())
+                    .is_some_and(|tags| tags.iter().any(|t| t.as_str() == Some("audio")));
+                let square_album_art = width > 0 && width == height && width <= 640;
+                let is_audio = is_audio_flag
+                    || has_audio_tag
+                    || (width == 0 && height == 0)
+                    || square_album_art
+                    || matches!(
+                        fmt.as_str(),
+                        "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma"
+                    );
+                if is_audio {
+                    self.collect_one_resource("@audio", item, &mut audio_entries, &mut seen_a);
+                } else {
+                    self.collect_one_resource("@videos", item, &mut video_entries, &mut seen_v);
+                }
+            }
+            log::info!(
+                "cloudinary smart_library: cloud={} total_video_raw={} videos={} audio={}",
+                self.cloud_name,
+                arr.len(),
+                video_entries.len(),
+                audio_entries.len()
+            );
+            self.cache
+                .put_listing(&self.cloud_name, "@videos", video_entries.clone());
+            self.cache
+                .put_listing(&self.cloud_name, "@audio", audio_entries.clone());
+            return Ok(if library == "@audio" {
+                audio_entries
+            } else {
+                video_entries
+            });
+        }
         let mut entries = Vec::new();
         let mut seen_names = std::collections::HashSet::new();
         for item in &arr {
-            let fmt = item
-                .get("format")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_ascii_lowercase();
-            let explicit_zero_dims = item.get("width").and_then(|v| v.as_u64()) == Some(0)
-                && item.get("height").and_then(|v| v.as_u64()) == Some(0);
-            let is_audio = item.get("is_audio").and_then(|v| v.as_bool()).unwrap_or(false)
-                || explicit_zero_dims
-                || matches!(
-                    fmt.as_str(),
-                    "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma"
-                );
-            if library == "@videos" && is_audio {
-                continue;
-            }
-            if library == "@audio" && !is_audio {
-                continue;
-            }
             self.collect_one_resource(library, item, &mut entries, &mut seen_names);
         }
+        log::info!(
+            "cloudinary smart_library: cloud={} library={library} total_raw={} matched={}",
+            self.cloud_name,
+            arr.len(),
+            entries.len()
+        );
         self.cache.put_listing(&self.cloud_name, library, entries.clone());
         Ok(entries)
     }
@@ -562,7 +711,20 @@ impl CloudinaryClient {
         self.require_creds()?;
         let rel = normalize_rel(path);
         if rel.is_empty() {
-            self.ping()?;
+            let recently_pinged = self
+                .cache
+                .pinged
+                .lock()
+                .get(&self.cloud_name)
+                .and_then(|t| t.elapsed().ok())
+                .is_some_and(|e| e < PING_CACHE_TTL);
+            if !recently_pinged {
+                self.ping()?;
+                self.cache
+                    .pinged
+                    .lock()
+                    .insert(self.cloud_name.clone(), SystemTime::now());
+            }
             return Ok(Entry::new(
                 self.cloud_name.clone(),
                 EntryKind::Dir,
@@ -609,6 +771,7 @@ impl CloudinaryClient {
             encode_segment(&self.cloud_name),
             encode_path(&rel)
         );
+        log::info!("cloudinary mkdir: cloud={} path={rel}", self.cloud_name);
         let _ = self.send_json("POST", url, true, Body::Empty, None)?;
         let name = rel.rsplit('/').next().unwrap_or(&rel);
         self.cache.put_folder(
@@ -624,6 +787,10 @@ impl CloudinaryClient {
     pub fn delete(&self, path: &str, is_dir: bool) -> RemoteResult<()> {
         self.require_creds()?;
         let rel = normalize_rel(path);
+        log::info!(
+            "cloudinary delete: cloud={} path={rel} is_dir={is_dir}",
+            self.cloud_name
+        );
         if is_dir {
             let url = format!(
                 "{API_BASE}/{}/folders/{}",
@@ -643,6 +810,10 @@ impl CloudinaryClient {
         );
         let _ = self.send_json("DELETE", url, true, Body::Empty, None)?;
         self.cache.remove(&self.cloud_name, &rel);
+        self.cache.invalidate_folder(&self.cloud_name, &parent_rel(&rel));
+        for lib in ["@images", "@videos", "@audio", "@files"] {
+            self.cache.remove(&self.cloud_name, lib);
+        }
         Ok(())
     }
 
@@ -675,6 +846,10 @@ impl CloudinaryClient {
             encode_segment(&self.cloud_name),
             encode_segment(&asset.resource_type)
         );
+        log::info!(
+            "cloudinary rename: cloud={} from={from_rel} to={to_rel}",
+            self.cloud_name
+        );
         let _ = self.send_json(
             "POST",
             url,
@@ -683,7 +858,47 @@ impl CloudinaryClient {
             Some("application/x-www-form-urlencoded"),
         )?;
         self.cache.remove(&self.cloud_name, &from_rel);
-        self.cache.invalidate_folder(&self.cloud_name, &parent_rel(&to_rel));
+        self.cache
+            .invalidate_folder(&self.cloud_name, &parent_rel(&from_rel));
+        self.cache
+            .invalidate_folder(&self.cloud_name, &parent_rel(&to_rel));
+        for lib in ["@images", "@videos", "@audio", "@files"] {
+            self.cache.remove(&self.cloud_name, lib);
+        }
+        Ok(())
+    }
+
+    /// Adds a tag (e.g. `"audio"`) to an existing Cloudinary asset and invalidates Smart
+    /// Library caches.
+    pub fn add_tag(&self, path: &str, tag: &str) -> RemoteResult<()> {
+        self.require_creds()?;
+        let rel = normalize_rel(path);
+        let asset = self.resolve_asset(&rel)?;
+        let url = format!(
+            "{API_BASE}/{}/resources/{}/tags",
+            encode_segment(&self.cloud_name),
+            encode_segment(&asset.resource_type)
+        );
+        let form = format!(
+            "command=add&tag={}&public_ids[]={}",
+            utf8_percent_encode(tag, QUERY_SET),
+            utf8_percent_encode(&asset.public_id, QUERY_SET)
+        );
+        log::info!(
+            "cloudinary add_tag: cloud={} public_id={} tag={tag}",
+            self.cloud_name,
+            asset.public_id
+        );
+        let _ = self.send_json(
+            "POST",
+            url,
+            true,
+            Body::Bytes(form.as_bytes()),
+            Some("application/x-www-form-urlencoded"),
+        )?;
+        for lib in ["@images", "@videos", "@audio", "@files"] {
+            self.cache.remove(&self.cloud_name, lib);
+        }
         Ok(())
     }
 
@@ -775,7 +990,14 @@ impl CloudinaryClient {
     ) -> RemoteResult<()> {
         self.require_creds()?;
         let rel = normalize_rel(path);
-        let folder = parent_rel(&rel);
+        let raw_folder = parent_rel(&rel);
+        // Smart Library paths (`@images`, `@videos`, `@audio`, `@files`) are virtual views,
+        // so dropping into them uploads to the account root instead of creating `@...` folders.
+        let folder = if raw_folder.starts_with('@') {
+            String::new()
+        } else {
+            raw_folder.clone()
+        };
         let filename = rel.rsplit('/').next().unwrap_or("upload");
         let public_id = strip_ext(filename);
 
@@ -785,11 +1007,23 @@ impl CloudinaryClient {
             return Err(RemoteError::Cancelled);
         }
 
+        let ext = filename
+            .rsplit('.')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let is_audio_ext = matches!(
+            ext.as_str(),
+            "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma"
+        );
         let ts = now_unix_secs().to_string();
         let mut sign_fields: Vec<(&str, &str)> = vec![("public_id", public_id), ("timestamp", &ts)];
         if !folder.is_empty() {
             sign_fields.push(("asset_folder", &folder));
             sign_fields.push(("folder", &folder));
+        }
+        if is_audio_ext {
+            sign_fields.push(("tags", "audio"));
         }
         let sig = self.sign_params(&sign_fields);
 
@@ -803,6 +1037,9 @@ impl CloudinaryClient {
             push_form_field(&mut body, &boundary, "folder", &folder);
             push_form_field(&mut body, &boundary, "asset_folder", &folder);
         }
+        if is_audio_ext {
+            push_form_field(&mut body, &boundary, "tags", "audio");
+        }
         body.extend_from_slice(
             format!(
                 "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\nContent-Type: application/octet-stream\r\n\r\n"
@@ -814,9 +1051,35 @@ impl CloudinaryClient {
 
         let url = format!("{API_BASE}/{}/auto/upload", encode_segment(&self.cloud_name));
         let ct = format!("multipart/form-data; boundary={boundary}");
-        let _ = self.send_json("POST", url, false, Body::Bytes(&body), Some(&ct))?;
+        log::info!(
+            "cloudinary upload start: cloud={} folder={:?} file={filename} bytes={}",
+            self.cloud_name,
+            folder,
+            file_bytes.len()
+        );
+        let resp = self.send_json("POST", url, false, Body::Bytes(&body), Some(&ct))?;
+        let uploaded_id = resp
+            .get("public_id")
+            .and_then(|v| v.as_str())
+            .unwrap_or(public_id);
+        let uploaded_type = resp
+            .get("resource_type")
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown");
+        let uploaded_url = resp
+            .get("secure_url")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        log::info!(
+            "cloudinary upload done: cloud={} public_id={uploaded_id} type={uploaded_type} url={uploaded_url}",
+            self.cloud_name
+        );
         let _ = progress(file_bytes.len() as u64);
         self.cache.remove(&self.cloud_name, &rel);
+        self.cache.invalidate_folder(&self.cloud_name, &parent_rel(&rel));
+        for lib in ["@images", "@videos", "@audio", "@files"] {
+            self.cache.remove(&self.cloud_name, lib);
+        }
         Ok(())
     }
 

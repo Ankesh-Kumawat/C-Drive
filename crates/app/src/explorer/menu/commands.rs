@@ -219,6 +219,7 @@ impl Explorer {
             C::CopyCloudinaryUrl => self.copy_cloudinary_urls(&targets, false),
             C::CopyOptimizedUrl => self.copy_cloudinary_urls(&targets, true),
             C::DownloadCloudinary => self.download_cloudinary_files(&targets, window, cx),
+            C::MarkAsAudio => self.mark_cloudinary_as_audio(&targets),
             C::UploadFiles => self.upload_files_to_current(window, cx),
             C::CopyRelativePath => self.copy_relative_paths(&targets),
             C::CopyAddress => self.copy_address(&targets),
@@ -494,6 +495,83 @@ impl Explorer {
                 })
                 .map_err(|e| e.to_string());
             let _ = tx.send(AppEvent::Notice(result));
+        });
+    }
+
+    pub(crate) fn copy_cloudinary_snippet(
+        &self,
+        path: &Path,
+        kind: crate::explorer::preview::SnippetKind,
+    ) {
+        let Some(url) = arke_core::remote::RemoteUrl::from_path(path)
+            .filter(|u| u.scheme.is_cloudinary())
+        else {
+            return;
+        };
+        let name = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("asset")
+            .to_owned();
+        let remotes = Arc::clone(&self.services.remotes);
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        spawn_thread("copy-cloudinary-snippet", move || {
+            let delivery = match remotes.cloudinary_url(&url, true) {
+                Ok(s) => s,
+                Err(e) => {
+                    let _ = tx.send(AppEvent::Notice(Err(e.to_string())));
+                    return;
+                }
+            };
+            let (snippet, label) = match kind {
+                crate::explorer::preview::SnippetKind::HtmlImg => (
+                    format!(r#"<img src="{delivery}" alt="{name}" loading="lazy" />"#),
+                    "Copied HTML <img> snippet",
+                ),
+                crate::explorer::preview::SnippetKind::ReactImage => (
+                    format!(r#"<img src="{delivery}" alt="{name}" className="w-full h-auto" />"#),
+                    "Copied React snippet",
+                ),
+                crate::explorer::preview::SnippetKind::FlutterNetwork => (
+                    format!("Image.network('{delivery}')"),
+                    "Copied Flutter snippet",
+                ),
+            };
+            let result = shell
+                .set_clipboard_text(&snippet)
+                .map(|()| label.to_owned())
+                .map_err(|e| e.to_string());
+            let _ = tx.send(AppEvent::Notice(result));
+        });
+    }
+
+    fn mark_cloudinary_as_audio(&self, targets: &[(PathBuf, bool)]) {
+        let urls: Vec<arke_core::remote::RemoteUrl> = targets
+            .iter()
+            .filter(|(_, is_dir)| !is_dir)
+            .filter_map(|(p, _)| arke_core::remote::RemoteUrl::from_path(p))
+            .filter(|u| u.scheme.is_cloudinary())
+            .collect();
+        if urls.is_empty() {
+            return;
+        }
+        let remotes = Arc::clone(&self.services.remotes);
+        let tx = self.events_tx.clone();
+        spawn_thread("mark-as-audio", move || {
+            for u in &urls {
+                if let Err(e) = remotes.cloudinary_add_tag(u, "audio") {
+                    let _ = tx.send(AppEvent::Notice(Err(e.to_string())));
+                    return;
+                }
+            }
+            let count = urls.len();
+            let msg = if count == 1 {
+                "Moved to Music (tagged as audio)".to_owned()
+            } else {
+                format!("Moved {count} items to Music")
+            };
+            let _ = tx.send(AppEvent::Notice(Ok(msg)));
         });
     }
 

@@ -195,6 +195,14 @@ pub(crate) struct SettingsPanel {
     /// Cached Cloudinary account usage/quota fetched in the background (`None` = in-flight).
     cloudinary_usage:
         RefCell<std::collections::HashMap<String, Option<arke_remote::cloudinary::CloudinaryUsage>>>,
+    /// Cached Cloudinary upload presets per account (`None` = in-flight).
+    cloudinary_presets: RefCell<
+        std::collections::HashMap<String, Option<Vec<arke_remote::cloudinary::UploadPreset>>>,
+    >,
+    preset_name_input: Entity<TextInput>,
+    preset_folder_input: Entity<TextInput>,
+    preset_unsigned: Cell<bool>,
+    preset_status: RefCell<Option<String>>,
     /// The Search page lists the default exclusions (they are folded away otherwise).
     defaults_open: std::cell::Cell<bool>,
     /// The Search page's box that finds a folder to leave out.
@@ -785,6 +793,8 @@ impl SettingsPanel {
             input.set_text(Accent::hex(appearance::accent_color(settings.accent)), cx);
             input
         });
+        let preset_name_input = cx.new(|cx| TextInput::new("Preset name (e.g. app_unsigned)", cx).key_stop());
+        let preset_folder_input = cx.new(|cx| TextInput::new("Folder (optional)", cx).key_stop());
         subscriptions.push(cx.subscribe_in(&accent_input, window, Self::on_accent_input));
         let image_input = cx.new(|cx| {
             let mut input =
@@ -919,6 +929,11 @@ impl SettingsPanel {
             hot_shown: RefCell::default(),
             hot_checked: RefCell::default(),
             cloudinary_usage: RefCell::default(),
+            cloudinary_presets: RefCell::default(),
+            preset_name_input,
+            preset_folder_input,
+            preset_unsigned: Cell::new(true),
+            preset_status: RefCell::default(),
             defaults_open: std::cell::Cell::new(false),
             exclude_box: exclude_box::ExcludeBox::new(window, cx),
             import_input,

@@ -17,7 +17,7 @@ use arke_core::{Entry, EntryKind};
 use parking_lot::Mutex;
 use sha2::Digest as _;
 
-use crate::cloudinary::{CloudinaryCache, CloudinaryClient, CloudinaryUsage};
+use crate::cloudinary::{CloudinaryCache, CloudinaryClient, CloudinaryUsage, UploadPreset};
 use crate::creds::SecretStore;
 use crate::dav::{DavClient, Transport};
 use crate::error::{HostKey, RemoteError, RemoteResult};
@@ -462,6 +462,45 @@ impl Remotes {
             return Err(RemoteError::Unsupported);
         }
         self.cloudinary(url).usage()
+    }
+
+    /// Lists upload presets for a Cloudinary account.
+    pub fn cloudinary_presets(&self, url: &RemoteUrl) -> RemoteResult<Vec<UploadPreset>> {
+        if !url.scheme.is_cloudinary() {
+            return Err(RemoteError::Unsupported);
+        }
+        self.cloudinary(url).list_upload_presets()
+    }
+
+    /// Creates a new upload preset for a Cloudinary account.
+    pub fn create_cloudinary_preset(
+        &self,
+        url: &RemoteUrl,
+        name: &str,
+        unsigned: bool,
+        folder: &str,
+    ) -> RemoteResult<()> {
+        if !url.scheme.is_cloudinary() {
+            return Err(RemoteError::Unsupported);
+        }
+        self.cloudinary(url)
+            .create_upload_preset(name, unsigned, folder)
+    }
+
+    /// Deletes an upload preset for a Cloudinary account.
+    pub fn delete_cloudinary_preset(&self, url: &RemoteUrl, name: &str) -> RemoteResult<()> {
+        if !url.scheme.is_cloudinary() {
+            return Err(RemoteError::Unsupported);
+        }
+        self.cloudinary(url).delete_upload_preset(name)
+    }
+
+    /// Adds a tag (e.g. `"audio"`) to a Cloudinary asset.
+    pub fn cloudinary_add_tag(&self, url: &RemoteUrl, tag: &str) -> RemoteResult<()> {
+        if !url.scheme.is_cloudinary() {
+            return Err(RemoteError::Unsupported);
+        }
+        self.cloudinary(url).add_tag(&url.path, tag)
     }
 
     /// Lists a folder: the items whose names are [`plain_name`]s, the others skipped (and

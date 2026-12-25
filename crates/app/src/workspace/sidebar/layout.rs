@@ -262,7 +262,7 @@ impl Sidebar {
         let network_collapsed = network_collapsed && !editing;
         self.place_starts.borrow_mut().clear();
         let mut items: Vec<AnyElement> = Vec::new();
-        let mut pins_end = None;
+        let pins_end: Option<usize> = None;
         // Where each section's rows start, for the layout editor's slides.
         let mut starts: Vec<(Item, usize)> = Vec::new();
         // The section drawn last: the Recycle Bin and the Shelf right under the favorites read as
@@ -283,20 +283,7 @@ impl Sidebar {
             // (#1028).
             let indented = under_favorites && favorites_listed;
             match section {
-                Item::Home => {}
-                Item::Favorites => {
-                    if favorites_hidden && editing {
-                        items.push(hidden_section_row(Item::Favorites));
-                    }
-                    let offset = items.len();
-                    let (pins, start) = self.render_pins(current, rule, offset, cx);
-                    items.extend(pins);
-                    if let Some(start) = start {
-                        self.drop_in(SidebarSection::Favorites, &mut items, offset + start);
-                    }
-                    pins_end = Some(items.len());
-                }
-                Item::RecycleBin => {}
+                Item::Home | Item::Favorites | Item::RecycleBin => {}
                 // The Shelf's rows (#323, #1028).
                 Item::Shelf => {
                     if shelf_hidden {
