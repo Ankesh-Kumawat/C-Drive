@@ -6,16 +6,35 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0.0)"
+        description: "Release tag (e.g. v0.0.3)"
         required: true
-        default: "v1.0.0"
+        default: "v0.0.3"
 
 permissions:
   contents: write
 
 jobs:
-  build-and-publish:
-    name: Build & Publish Windows Release
+  meta:
+    name: Resolve Version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Cargo Check
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,29 +42,34 @@ jobs:
         with:
           toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
+      - run: cargo check --locked -p arke-remote -p arke-app
 
-      - name: Determine version
-        id: meta
-        shell: pwsh
-        run: |
-          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
-          $ver = $tag.TrimStart('v')
-          echo "tag=$tag" >> $env:GITHUB_OUTPUT
-          echo "version=$ver" >> $env:GITHUB_OUTPUT
+  build-binary:
+    name: Build Portable Binary
+    needs: meta
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-x64
 
       - name: Build release binary
         shell: pwsh
         env:
-          ARKE_VERSION: ${{ steps.meta.outputs.version }}
+          ARKE_VERSION: ${{ needs.meta.outputs.version }}
           ARKE_CHANNEL: stable
           ARKE_RELEASES_REPO: Ankesh-Kumawat/CloudinaryManager
         run: cargo build --release --locked -p arke-app
 
-      - name: Package release assets
+      - name: Package portable assets
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $ver = "${{ steps.meta.outputs.version }}"
+          $ver = "${{ needs.meta.outputs.version }}"
           Copy-Item "target\release\CloudinaryManager.exe" "dist\CloudinaryManager.exe"
           Copy-Item "target\release\CloudinaryManager.exe" "dist\CloudinaryManager-$ver-x64.exe"
           $zipStage = "dist\portable"
@@ -57,17 +81,62 @@ jobs:
           Get-FileHash "dist\CloudinaryManager.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  CloudinaryManager.exe" } | Out-File -Encoding ascii "dist\CloudinaryManager.exe.sha256"
           Get-FileHash "dist\CloudinaryManager-$ver-windows-x64.zip" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  CloudinaryManager-$ver-windows-x64.zip" } | Out-File -Encoding ascii "dist\CloudinaryManager-$ver-windows-x64.zip.sha256"
 
-      - name: Publish GitHub Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-dist
+          path: dist/
+          retention-days: 7
+
+  build-installer:
+    name: Build Windows Installer
+    needs: [meta, build-binary]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable-dist
+          path: dist
+      - name: Install Inno Setup
+        uses: ./.github/actions/install-inno-setup
+      - name: Build setup.exe
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.meta.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path dist-setup | Out-Null
+          & $env:ISCC "/DAppVersion=$ver" "/DSourceExe=..\dist\CloudinaryManager.exe" "/O..\dist-setup" "installer\CloudinaryManager.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          Copy-Item "dist-setup\CloudinaryManager-$ver-setup.exe" "dist-setup\CloudinaryManager-setup.exe"
+          Get-FileHash "dist-setup\CloudinaryManager-$ver-setup.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  CloudinaryManager-$ver-setup.exe" } | Out-File -Encoding ascii "dist-setup\CloudinaryManager-$ver-setup.exe.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-dist
+          path: dist-setup/
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: [meta, check, build-binary, build-installer]
+    if: ${{ !cancelled() && (needs.build-binary.result == 'success' || needs.build-installer.result == 'success') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.build-binary.result == 'success'
+        with:
+          name: portable-dist
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        if: needs.build-installer.result == 'success'
+        with:
+          name: installer-dist
+          path: release-assets
+      - name: Publish Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = "${{ steps.meta.outputs.tag }}"
-          gh release create $tag `
-            dist\CloudinaryManager.exe `
-            "dist\CloudinaryManager-${{ steps.meta.outputs.version }}-x64.exe" `
-            "dist\CloudinaryManager-${{ steps.meta.outputs.version }}-windows-x64.zip" `
-            dist\CloudinaryManager.exe.sha256 `
-            "dist\CloudinaryManager-${{ steps.meta.outputs.version }}-windows-x64.zip.sha256" `
-            --title "Cloudinary Manager $tag" `
-            --generate-notes
+          $tag = "${{ needs.meta.outputs.tag }}"
+          $files = Get-ChildItem "release-assets" -File | Select-Object -ExpandProperty FullName
+          if (-not $files) { throw "No release assets found" }
+          gh release create $tag @files --title "Cloudinary Manager $tag" --generate-notes
