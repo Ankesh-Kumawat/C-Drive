@@ -84,6 +84,7 @@ impl Explorer {
 
     /// "Calculate" in the status row: works out the sizes of the selected folders that have
     /// none, one after the other.
+    #[allow(dead_code)]
     pub(super) fn calculate_selected_sizes(&mut self, cx: &mut Context<Self>) {
         let Some(model) = self.model.as_ref() else {
             return;

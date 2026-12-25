@@ -304,6 +304,7 @@ impl Explorer {
     }
 
     /// Whether the row offers to work out the selected folders' size (`asked_sizes.rs`).
+    #[allow(dead_code)]
     fn offers_selected_sizes(&self) -> bool {
         !self.search.mode && self.selection_totals().is_some_and(|t| t.unsized_dirs > 0)
     }

@@ -144,6 +144,7 @@ pub(super) enum SettingsEvent {
     Report(super::report_page::ReportAction),
     /// Appearance › Layout › "Edit layout": leave the page, so a folder's panes and bars are
     /// drawn, and open the layout editor over them.
+    #[allow(dead_code)]
     EditLayout,
 }
 
@@ -272,8 +273,11 @@ pub(crate) struct SettingsPanel {
     layout_undo: Option<crate::layout::Snapshot>,
     /// "Edit layout", "Reset layout" and the "Undo" after it: the keyboard goes back to them when
     /// the control it was on goes away.
+    #[allow(dead_code)]
     layout_edit_focus: FocusHandle,
+    #[allow(dead_code)]
     layout_reset_focus: FocusHandle,
+    #[allow(dead_code)]
     layout_undo_focus: FocusHandle,
     /// The text boxes' events, and the settings, which the page redraws for.
     _subscriptions: Vec<Subscription>,

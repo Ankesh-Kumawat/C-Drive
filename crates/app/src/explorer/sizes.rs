@@ -691,6 +691,7 @@ impl TotalWalk {
     /// Works out the totals of `paths` one after the other on a low-priority thread (the
     /// selected folders the status row was asked about, #991); `each` is called from it with each
     /// result (`None`: unreadable, or not on this disk). Stops at the next folder once dropped.
+    #[allow(dead_code)]
     pub(super) fn start_each(
         paths: Vec<PathBuf>,
         fs: Arc<dyn Fs>,

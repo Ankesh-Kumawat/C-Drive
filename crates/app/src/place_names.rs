@@ -25,6 +25,7 @@ const NAME_MAX: usize = 64;
 /// Whether `share` is already listed as one of the network `places` (a Windows network location
 /// shortcut resolved to the same folder), so the Network list must not show it a second time.
 /// A mapped drive letter is a different place from its `\server\share` and does not count.
+#[allow(dead_code)]
 pub(crate) fn listed_among(places: &[Place], share: &Path) -> bool {
     let key = arke_core::path::key(share);
     places.iter().any(|p| {

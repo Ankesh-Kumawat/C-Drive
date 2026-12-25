@@ -143,6 +143,7 @@ impl Shape {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MenuOf {
     /// A favorite: the same menu as its tile in the sidebar.
+    #[allow(dead_code)]
     Favorite,
     /// A drive or a network place, as in the sidebar.
     Place,
@@ -300,9 +301,11 @@ fn page_max_w() -> gpui::Pixels {
     crate::theme::scaled_px(1000.)
 }
 /// Quick access card size.
+#[allow(dead_code)]
 fn quick_w() -> gpui::Pixels {
     crate::theme::width_for_text(132.)
 }
+#[allow(dead_code)]
 fn quick_h() -> gpui::Pixels {
     crate::theme::height_for_text(88., 1., 14.)
 }
@@ -412,6 +415,7 @@ pub(crate) enum HomeEvent {
     /// Go to the file's folder and select it
     Reveal(PathBuf),
     /// Open the Recycle Bin page (listed here only while it is unpinned from the sidebar).
+    #[allow(dead_code)]
     OpenRecycle,
     /// Right click on a card or a recent file, or (`by_key`) Shift+F10 on it: the workspace opens
     /// its menu.
@@ -444,6 +448,7 @@ const CARD_LIFT: f32 = 1.1;
 
 /// A favorite card being dragged on Home to reorder the favorites.
 #[derive(Clone)]
+#[allow(dead_code)]
 pub(crate) struct DraggedCard {
     path: PathBuf,
     label: String,
@@ -452,6 +457,7 @@ pub(crate) struct DraggedCard {
 
 /// What follows the pointer: the card itself, a little bigger, with a soft shadow, held where it
 /// was taken hold of.
+#[allow(dead_code)]
 struct CardPreview {
     card: DraggedCard,
     grab: Point<Pixels>,
@@ -1350,6 +1356,7 @@ impl HomePage {
     /// A favorite as a large card, icon over name; a long name is cut and shown whole in the tooltip.
     /// A favorite card reports its cell while a card is dragged; the dragged card entering it
     /// takes its place, and the cards in between slide over (#173).
+    #[allow(dead_code)]
     fn card_drag_move(
         &mut self,
         path: &Path,
@@ -1380,6 +1387,7 @@ impl HomePage {
         self.selected_card.as_deref() == Some(card_key(id).as_str())
     }
 
+    #[allow(dead_code)]
     fn quick_card(
         &self,
         ix: usize,
@@ -1482,6 +1490,7 @@ impl HomePage {
     }
 
     /// The cell a favorite card sits in, which is what is dragged to reorder the favorites.
+    #[allow(dead_code)]
     fn quick_cell(
         &self,
         ix: usize,

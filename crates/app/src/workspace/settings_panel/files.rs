@@ -6,6 +6,8 @@
 //! behave (Browsing), copying, moving and deleting (File operations), and the external copy and
 //! preview programs (Integration). The page's own state here is those programs' command lines.
 
+#![allow(dead_code)]
+
 use std::borrow::Cow;
 
 use gpui::{AnyElement, ClickEvent, Context, Entity, Focusable as _, Window, prelude::*};

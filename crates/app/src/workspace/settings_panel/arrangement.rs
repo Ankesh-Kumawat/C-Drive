@@ -8,6 +8,8 @@
 //! row, and every item hidden from the navigation group, the pane bar and the sidebar is listed
 //! with a "Show" button (nothing is listed while nothing is hidden).
 
+#![allow(dead_code)]
+
 use gpui::{AnyElement, ClickEvent, Context, SharedString, Window, div, prelude::*};
 use rust_i18n::t;
 

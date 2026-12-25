@@ -46,6 +46,7 @@ pub(super) enum LayoutAction {
     Hidden(Area),
     /// "Add back default folders ›" in the Favorites heading's menu (#1081): a submenu of the
     /// default folders that aren't favorites now; picking one adds it back.
+    #[allow(dead_code)]
     DefaultFolders,
     /// "Reset …": the area as built, with Undo on the notice.
     Reset(Area),

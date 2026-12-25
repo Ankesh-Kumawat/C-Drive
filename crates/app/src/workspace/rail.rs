@@ -236,6 +236,7 @@ fn divider() -> AnyElement {
 }
 
 /// "C:" for `C:\`; the root's own text otherwise.
+#[allow(dead_code)]
 fn drive_letter(root: &Path) -> String {
     let text = root.to_string_lossy();
     text.trim_end_matches('\\').to_owned()
@@ -1300,6 +1301,7 @@ impl Sidebar {
 
     /// The places under This PC: the drives, local and network, as their letters, and the Linux
     /// distributions, phones and cloud folders as their icons.
+    #[allow(dead_code)]
     fn rail_drives(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let current = self.here(cx);
         let Some(view) = self.props.view.clone() else {

@@ -37,6 +37,7 @@ pub(crate) fn apply_activation_token(_cx: &mut gpui::App) {}
 pub(crate) use super::port::tray::available;
 /// Whether the desktop has a place for the icon: always, where the system has one.
 #[cfg(not(target_os = "linux"))]
+#[allow(dead_code)]
 pub(crate) const fn available() -> bool {
     true
 }

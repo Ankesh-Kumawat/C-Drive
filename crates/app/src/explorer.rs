@@ -574,6 +574,7 @@ pub(crate) enum AppEvent {
     },
     /// The size of a selected folder the status row was asked to work out (#991; `None` if
     /// unreadable).
+    #[allow(dead_code)]
     AskedFolderSize {
         dir: PathBuf,
         name: Arc<str>,

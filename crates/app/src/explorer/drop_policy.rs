@@ -415,6 +415,7 @@ pub(crate) enum Role {
     /// A tab showing a folder.
     Tab { active: bool },
     /// A favorite's card on the Home page.
+    #[allow(dead_code)]
     HomeCard,
 }
 

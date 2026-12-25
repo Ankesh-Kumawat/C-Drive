@@ -129,6 +129,7 @@ enum Menu {
 enum Go {
     Folder(PathBuf),
     /// Arke's Home page (the workspace opens it).
+    #[allow(dead_code)]
     Home,
     /// Not a place: forgets the recent locations.
     ClearHistory,

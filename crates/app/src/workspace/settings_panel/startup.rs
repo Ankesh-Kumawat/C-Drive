@@ -7,6 +7,8 @@
 //! opening folders in place of File Explorer, Win+E and the Start menu (Integration). A portable
 //! copy writes nothing outside its folder, so what would is dimmed there (#345).
 
+#![allow(dead_code)]
+
 use std::borrow::Cow;
 use std::path::Path;
 
